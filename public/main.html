@@ -7,23 +7,32 @@
 
   <link rel="stylesheet" href="style.css" />
   <style>
-    #breakdown-popup {
+    #breakdown-popup, #resume-popup {
       display: none; position: fixed; inset: 4vh 4vw; z-index: 9999;
       flex-direction: column; background: rgba(5, 8, 20, 0.95);
       border: 1px solid #00f0ff; box-shadow: 0 0 24px rgba(0, 240, 255, 0.35);
       font-family: monospace; color: #00f0ff;
     }
-    #breakdown-popup .breakdown-bar {
+    /* Resume fills the whole screen */
+    #resume-popup {
+      inset: 0; width: auto; height: auto; max-width: none; max-height: none;
+      margin: 0; padding: 0; transform: none; border: 0; border-radius: 0;
+    }
+    #breakdown-popup .breakdown-bar, #resume-popup .breakdown-bar {
       display: flex; align-items: center; gap: 16px; padding: 10px 14px;
       border-bottom: 1px solid rgba(0, 240, 255, 0.4);
     }
-    #breakdown-popup .breakdown-title { flex: 1; letter-spacing: 0.15em; }
-    #breakdown-popup a { color: #00f0ff; font-size: 13px; }
-    #close-breakdown-popup {
+    #breakdown-popup .breakdown-title, #resume-popup .breakdown-title { flex: 1; letter-spacing: 0.15em; }
+    #breakdown-popup a, #resume-popup a { color: #00f0ff; font-size: 13px; }
+    #close-breakdown-popup, #close-resume-popup {
+      position: static; margin: 0; padding: 0;
       background: none; border: 1px solid #00f0ff; color: #00f0ff;
       width: 32px; height: 32px; cursor: pointer; font-size: 16px;
     }
-    #breakdown-viewer { flex: 1; width: 100%; border: 0; background: #111; }
+    #breakdown-viewer, #resume-viewer {
+      flex: 1; width: 100%; height: auto; max-width: none; max-height: none;
+      margin: 0; border: 0; background: #111;
+    }
     @media (max-width: 600px) { #breakdown-popup { inset: 0; } }
   </style>
 
@@ -93,9 +102,14 @@
     </div>
   </div>
 
-  <div id="resume-popup">
-    <button id="close-resume-popup">Close</button>
-    <iframe id="resume-viewer" src="Shivani Chaturvedi Resume ILM Compositor.pdf" title="Resume"></iframe>
+  <!-- 📄 Resume (PDF, full screen) -->
+  <div id="resume-popup" role="dialog" aria-modal="true" aria-label="Resume">
+    <div class="breakdown-bar">
+      <span class="breakdown-title">RESUME</span>
+      <a id="resume-open-link" href="#" target="_blank" rel="noopener">Open full PDF ↗</a>
+      <button id="close-resume-popup" aria-label="Close resume">✕</button>
+    </div>
+    <iframe id="resume-viewer" title="Resume"></iframe>
   </div>
 
   <!-- Simple single-image overlay used elsewhere -->
