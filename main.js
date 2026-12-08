@@ -11,10 +11,11 @@ import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
-const ASSETS = { MODEL: "public/models/cyberpunk_station.glb" };
+const ASSETS = { MODEL: "public/models/cyberpunk_station-4.glb" };
 
-// Shot breakdown PDF shown when the "photography_portfolio" screen is clicked
+// PDFs shown when the "Shot_Breakdown" and "resume_screen" meshes are clicked
 const BREAKDOWN_PDF = "Shivani Chaturvedi Shot Breakdown.pdf";
+const RESUME_PDF    = "Shivani Chaturvedi Resume ILM Compositor.pdf";
 
 const loadingOverlay   = document.getElementById('loading-overlay');
 const loadingBarFill   = document.getElementById('loading-bar-fill');
@@ -149,7 +150,7 @@ const screenVideos = {
   "screen_2dcompositing":  "public/videos/Rotopaint_Showreel.mp4",
   "screen_photogrammetry": "public/videos/Photogrammetry.mp4"
 };
-const screenImages     = { "photography_portfolio": "__OPEN_BREAKDOWN__" };
+const screenImages     = { "Shot_Breakdown": "__OPEN_BREAKDOWN__" };
 const boundingBoxNames = ["bounding_box_l", "bounding_box_b", "bounding_box_t"];
 
 requestAnimationFrame(() => {
@@ -235,7 +236,7 @@ const mouse     = new THREE.Vector2();
 
 async function onUserInteraction(event) {
   if (event.target.closest('a')) return;
-  if (event.target.closest('#breakdown-popup')) return;  // clicks inside the PDF popup shouldn't hit the 3D scene
+  if (event.target.closest('#breakdown-popup, #resume-popup')) return;  // clicks inside the PDF popups shouldn't hit the 3D scene
   event.preventDefault();
   try {
     await loadSoundOnce('public/sounds/beep.mp3', clickSound, { volume: 0.5 });
@@ -346,7 +347,21 @@ function openResumePopup() {
       if (!wooshSound.isPlaying) wooshSound.play();
     } catch {}
   })();
-  document.getElementById("resume-popup").style.display = "block";
+  const popup  = document.getElementById("resume-popup");
+  const viewer = document.getElementById("resume-viewer");
+  const link   = document.getElementById("resume-open-link");
+  if (!popup || !viewer) { console.error("❌ Resume popup not found"); return; }
+  const src = encodeURI(RESUME_PDF);
+  if (!viewer.getAttribute("src")) viewer.src = src + "#view=FitH";  // fit page width instead of tiny default zoom
+  if (link) link.href = src;
+  popup.style.display = "flex";
+  controls.enabled = false;
+}
+
+function closeResumePopup() {
+  const popup = document.getElementById("resume-popup");
+  if (popup) popup.style.display = "none";
+  controls.enabled = true;
 }
 
 function openBreakdownPopup() {
@@ -401,7 +416,7 @@ function closePopup(event) {
   event.preventDefault();
   const id = event.target.id;
   if      (id === "close-popup")         { document.getElementById("video-popup").style.display = "none"; if (!ambienceSound.isPlaying) ambienceSound.play(); }
-  else if (id === "close-resume-popup")  { document.getElementById("resume-popup").style.display = "none"; }
+  else if (id === "close-resume-popup")  { closeResumePopup(); }
   else if (id === "close-overlay")       { document.getElementById("image-overlay").style.display = "none"; }
   else if (id === "close-contact-popup") { closeContactPopup(); }
   else if (id === "close-breakdown-popup") { closeBreakdownPopup(); }
@@ -423,7 +438,9 @@ addCloseEventListener("close-contact-popup");
 addCloseEventListener("close-breakdown-popup");
 
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && document.getElementById("breakdown-popup")?.style.display === "flex") closeBreakdownPopup();
+  if (e.key !== 'Escape') return;
+  if (document.getElementById("breakdown-popup")?.style.display === "flex") closeBreakdownPopup();
+  if (document.getElementById("resume-popup")?.style.display === "flex")    closeResumePopup();
 });
 
 const composer = new EffectComposer(renderer);
