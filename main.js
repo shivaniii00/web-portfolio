@@ -13,6 +13,9 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 
 const ASSETS = { MODEL: "public/models/cyberpunk_station.glb" };
 
+// Shot breakdown PDF shown when the "photography_portfolio" screen is clicked
+const BREAKDOWN_PDF = "Shivani Chaturvedi Shot Breakdown.pdf";
+
 const loadingOverlay   = document.getElementById('loading-overlay');
 const loadingBarFill   = document.getElementById('loading-bar-fill');
 const loadingPercentEl = document.getElementById('loading-percent');
@@ -146,7 +149,7 @@ const screenVideos = {
   "screen_2dcompositing":  "public/videos/Rotopaint_Showreel.mp4",
   "screen_photogrammetry": "public/videos/Photogrammetry.mp4"
 };
-const screenImages     = { "photography_portfolio": "__OPEN_GALLERY__" };
+const screenImages     = { "photography_portfolio": "__OPEN_BREAKDOWN__" };
 const boundingBoxNames = ["bounding_box_l", "bounding_box_b", "bounding_box_t"];
 
 requestAnimationFrame(() => {
@@ -231,7 +234,8 @@ const raycaster = new THREE.Raycaster();
 const mouse     = new THREE.Vector2();
 
 async function onUserInteraction(event) {
-   if (event.target.closest('a')) return;  // ← add this line
+  if (event.target.closest('a')) return;
+  if (event.target.closest('#breakdown-popup')) return;  // clicks inside the PDF popup shouldn't hit the 3D scene
   event.preventDefault();
   try {
     await loadSoundOnce('public/sounds/beep.mp3', clickSound, { volume: 0.5 });
@@ -277,8 +281,8 @@ async function onUserInteraction(event) {
   } else if (clickedObject === resumeScreen) {
     panToScreen(resumeScreen, openResumePopup);
   } else if (screenImages[clickedObject.name]) {
-    if (screenImages[clickedObject.name] === "__OPEN_GALLERY__") {
-      panToScreen(clickedObject, openGallery);
+    if (screenImages[clickedObject.name] === "__OPEN_BREAKDOWN__") {
+      panToScreen(clickedObject, openBreakdownPopup);
     } else {
       panToScreen(clickedObject, () => openImageOverlay(screenImages[clickedObject.name]));
     }
@@ -345,6 +349,30 @@ function openResumePopup() {
   document.getElementById("resume-popup").style.display = "block";
 }
 
+function openBreakdownPopup() {
+  (async () => {
+    try {
+      await loadSoundOnce('public/sounds/woosh.wav', wooshSound, { volume: 0.7 });
+      if (!wooshSound.isPlaying) wooshSound.play();
+    } catch {}
+  })();
+  const popup  = document.getElementById("breakdown-popup");
+  const viewer = document.getElementById("breakdown-viewer");
+  const link   = document.getElementById("breakdown-open-link");
+  if (!popup || !viewer) { console.error("❌ Breakdown popup not found"); return; }
+  const src = encodeURI(BREAKDOWN_PDF);
+  if (!viewer.getAttribute("src")) viewer.src = src + "#view=FitH";  // load only on first open
+  if (link) link.href = src;
+  popup.style.display = "flex";
+  controls.enabled = false;
+}
+
+function closeBreakdownPopup() {
+  const popup = document.getElementById("breakdown-popup");
+  if (popup) popup.style.display = "none";
+  controls.enabled = true;
+}
+
 function openImageOverlay(imagePath) {
   (async () => {
     try {
@@ -376,6 +404,7 @@ function closePopup(event) {
   else if (id === "close-resume-popup")  { document.getElementById("resume-popup").style.display = "none"; }
   else if (id === "close-overlay")       { document.getElementById("image-overlay").style.display = "none"; }
   else if (id === "close-contact-popup") { closeContactPopup(); }
+  else if (id === "close-breakdown-popup") { closeBreakdownPopup(); }
 }
 
 function addCloseEventListener(buttonId) {
@@ -391,6 +420,11 @@ addCloseEventListener("close-popup");
 addCloseEventListener("close-resume-popup");
 addCloseEventListener("close-overlay");
 addCloseEventListener("close-contact-popup");
+addCloseEventListener("close-breakdown-popup");
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.getElementById("breakdown-popup")?.style.display === "flex") closeBreakdownPopup();
+});
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -414,156 +448,3 @@ function animate() {
   composer.render();
 }
 animate();
-
-/* ================================ PHOTOGRAPHY GALLERY ================================ */
-const GALLERY_COUNT = 36;
-const FULL_DIR  = 'public/photography/full/';
-const THUMB_DIR = 'public/photography/thumbs/';
-const FULL_EXT  = '.jpg';
-const THUMB_EXT = '.jpg';
-
-const galleryOverlay = document.getElementById("photo-gallery");
-const gridView       = galleryOverlay?.querySelector(".pg-gridView") || null;
-const grid           = document.getElementById("pg-grid")           || null;
-const closeGridBtn   = document.getElementById("pg-closeGrid")      || null;
-const lightbox       = document.getElementById("pg-lightbox")       || null;
-const lightboxImg    = document.getElementById("pg-lightboxImg")    || null;
-const backBtn        = document.getElementById("pg-backToGrid")     || null;
-const prevBtn        = document.getElementById("pg-prev")           || null;
-const nextBtn        = document.getElementById("pg-next")           || null;
-
-let currentIndex = 0;
-let galleryReady = false;
-
-const getThumb = (i) => `${THUMB_DIR}${i}${THUMB_EXT}`;
-const getFull  = (i) => `${FULL_DIR}${i}${FULL_EXT}`;
-
-function buildGrid() {
-  if (!grid) return;
-  const frag = document.createDocumentFragment();
-  for (let i = 1; i <= GALLERY_COUNT; i++) {
-    const img       = document.createElement('img');
-    img.alt         = `Photo ${i}`;
-    img.loading     = 'lazy';
-    img.decoding    = 'async';
-    img.fetchPriority = 'low';
-    img.setAttribute('data-lazy', '');
-    img.dataset.index = i;
-    img.dataset.full  = getFull(i);
-    img.src           = getThumb(i);
-    img.addEventListener('load',  () => { img.setAttribute('data-loaded', '1'); img.removeAttribute('data-lazy'); });
-    img.addEventListener('error', () => { img.src = img.dataset.full; });
-    img.addEventListener('click', () => openLightbox(i));
-    frag.appendChild(img);
-  }
-  grid.replaceChildren(frag);
-  hydrateLazyImages();
-}
-
-function hydrateLazyImages() {
-  if (!('IntersectionObserver' in window) || !gridView) {
-    grid.querySelectorAll('img[data-lazy]').forEach(img => img.removeAttribute('data-lazy'));
-    return;
-  }
-  const io = new IntersectionObserver((entries, obs) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      entry.target.removeAttribute('data-lazy');
-      obs.unobserve(entry.target);
-    }
-  }, { root: gridView, rootMargin: '200px 0px', threshold: 0.01 });
-  grid.querySelectorAll('img[data-lazy]').forEach(img => io.observe(img));
-}
-
-function ensureGallery() { if (!galleryReady) { buildGrid(); galleryReady = true; } }
-
-function openGallery() {
-  if (controls) controls.enabled = false;
-  if (!galleryOverlay || !gridView) return;
-  ensureGallery();
-  galleryOverlay.classList.add('pg-open');
-  gridView.classList.add('pg-show');
-  if (lightbox) lightbox.classList.remove('pg-show');
-  galleryOverlay.setAttribute('aria-hidden', 'false');
-}
-
-function closeGallery() {
-  if (!galleryOverlay) return;
-  galleryOverlay.classList.remove('pg-open', 'pg-image-open');
-  gridView && gridView.classList.remove('pg-show');
-  lightbox && lightbox.classList.remove('pg-show');
-  galleryOverlay.setAttribute('aria-hidden', 'true');
-  if (controls) controls.enabled = true;
-}
-
-function openLightbox(i) {
-  currentIndex = i;
-  setLightboxImage(true);
-  galleryOverlay && galleryOverlay.classList.add('pg-image-open');
-  if (lightbox) { lightbox.classList.add('pg-show'); lightbox.setAttribute('aria-hidden', 'false'); }
-  prefetchNeighbors();
-}
-
-function backToGrid() {
-  if (lightbox) { lightbox.classList.remove('pg-show'); lightbox.setAttribute('aria-hidden', 'true'); }
-  galleryOverlay && galleryOverlay.classList.remove('pg-image-open');
-}
-
-function setLightboxImage(priority = false) {
-  if (!lightboxImg) return;
-  const idx       = currentIndex;
-  lightboxImg.src = getThumb(idx);
-  lightboxImg.alt = `Photo ${idx}`;
-  if (priority) lightboxImg.fetchPriority = 'high';
-  const hi    = new Image();
-  hi.decoding = 'async';
-  hi.loading  = 'eager';
-  hi.src      = getFull(idx);
-  hi.onload   = () => { if (currentIndex === idx) lightboxImg.src = getFull(idx); };
-}
-
-function prefetchNeighbors() {
-  const prevIdx = (currentIndex - 1 + GALLERY_COUNT) % GALLERY_COUNT || GALLERY_COUNT;
-  const nextIdx = (currentIndex % GALLERY_COUNT) + 1;
-  [prevIdx, nextIdx].forEach(idx => {
-    const link = document.createElement('link');
-    link.rel = 'preload'; link.as = 'image'; link.href = getFull(idx);
-    document.head.appendChild(link);
-    setTimeout(() => link.remove(), 5000);
-  });
-}
-
-function prev() { currentIndex = (currentIndex - 2 + GALLERY_COUNT) % GALLERY_COUNT + 1; setLightboxImage(); prefetchNeighbors(); }
-function next() { currentIndex = (currentIndex % GALLERY_COUNT) + 1; setLightboxImage(); prefetchNeighbors(); }
-
-closeGridBtn && closeGridBtn.addEventListener('click', closeGallery);
-prevBtn      && prevBtn.addEventListener('click', prev);
-nextBtn      && nextBtn.addEventListener('click', next);
-backBtn      && backBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); backToGrid(); });
-
-document.addEventListener('click', (e) => {
-  if (e.target?.closest?.('#pg-backToGrid')) { e.preventDefault(); e.stopPropagation(); backToGrid(); }
-});
-
-if (galleryOverlay) {
-  galleryOverlay.addEventListener('click', (e) => {
-    if (e.target?.classList?.contains('pg-lightbox-scrim')) { e.preventDefault(); e.stopPropagation(); backToGrid(); }
-  });
-}
-
-window.addEventListener('keydown', (e) => {
-  if (!galleryOverlay?.classList.contains('pg-open')) return;
-  if      (e.key === 'Escape')     { lightbox?.classList.contains('pg-show') ? backToGrid() : closeGallery(); }
-  else if (e.key === 'ArrowLeft'  && lightbox?.classList.contains('pg-show')) prev();
-  else if (e.key === 'ArrowRight' && lightbox?.classList.contains('pg-show')) next();
-});
-
-let sx = 0, sy = 0;
-if (lightbox) {
-  lightbox.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-  lightbox.addEventListener('touchend',   (e) => {
-    const dx = e.changedTouches[0].clientX - sx;
-    const dy = e.changedTouches[0].clientY - sy;
-    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40) dx > 0 ? prev() : next();
-  }, { passive: true });
-}
