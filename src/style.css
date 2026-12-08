@@ -1,3 +1,6 @@
+/* Fonts (an @import must come before every other rule, or the browser ignores it) */
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@600;700&display=swap');
+
 /* General page styling */
 body {  
     margin: 0; 
@@ -44,8 +47,8 @@ canvas {
 .loading-percent { margin-top: 10px; font-weight: 600; letter-spacing: .3px; }
 .loading-hint { margin-top: 6px; font-size: 12px; color: #7fd; opacity: .8; }
 
-/* Popup containers for video, resume, and images */
-#video-popup, #resume-popup, #image-popup {
+/* Popup containers for video and images */
+#video-popup, #image-popup {
     display: none;
     position: fixed;
     top: 50%;
@@ -58,26 +61,10 @@ canvas {
     z-index: 1000;
 }
 
-/* Resume popup: give it an explicit size so the iframe has room to fill */
-#resume-popup {
-    width: 90vw;
-    height: 95vh;
-    box-sizing: border-box;
-}
-
 /* Popup content */
 #video-player, #popup-image {
     width: 80vw;
     height: 80vh;
-    border-radius: 8px;
-}
-
-/* Resume iframe fills its (now sized) popup instead of using viewport units */
-#resume-viewer {
-    width: 100%;
-    height: 100%;
-    border: none;
-    display: block;
     border-radius: 8px;
 }
 
@@ -120,7 +107,7 @@ canvas {
 }
 
 /* Close buttons for popups */
-#close-popup, #close-resume-popup, #close-image-popup {
+#close-popup, #close-image-popup {
     position: absolute;
     top: 10px;
     right: 10px;
@@ -134,140 +121,7 @@ canvas {
     z-index: 10;
 }
 
-/* ===== Photography Gallery (overlay + grid + on-top lightbox) ===== */
-
-.pg-overlay {
-  position: fixed; inset: 0;
-  display: none;
-  z-index: 2000; /* above other popups (those use 1000) */
-}
-.pg-overlay.pg-open { display: block; }
-
-/* Grid view fills viewport and scrolls, grid stays visible under lightbox */
-.pg-gridView {
-  position: fixed;
-  inset: 0;
-  box-sizing: border-box;
-  padding: 72px 28px 28px;
-  overflow: auto;
-  background: rgba(0,0,0,0.85);
-}
-
-.pg-title {
-  margin: 0 0 16px;
-  font: 600 18px/1.2 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-  color: #fff;
-  letter-spacing: .3px;
-}
-
-.pg-closeGrid {
-  position: fixed; top: 16px; right: 16px;
-  font-size: 28px; line-height: 1;
-  border: 0; background: transparent; color: #fff; cursor: pointer;
-}
-
-/* Responsive auto-fill grid that never overflows horizontally */
-.pg-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 12px;
-}
-
-.pg-grid img {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  display: block;
-  cursor: zoom-in;
-  border-radius: 6px;
-  transition: transform 0.15s ease;
-}
-.pg-grid img:hover { transform: scale(1.03); }
-
-/* Lightbox overlay ABOVE grid, fully hides when not .pg-show */
-.pg-lightbox {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-
-  transition: opacity .15s ease, visibility 0s linear .15s;
-}
-.pg-lightbox.pg-show {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transition: opacity .15s ease;
-}
-
-.pg-lightbox-scrim {
-  position: absolute; inset: 0;
-  background: rgba(0,0,0,0.65);
-  opacity: 0; transition: opacity .15s ease;
-}
-.pg-lightbox.pg-show .pg-lightbox-scrim { opacity: 1; }
-
-.pg-lightbox-inner {
-  position: absolute; inset: 0;
-  display: flex; align-items: center; justify-content: center;
-}
-
-/* Lightbox image (same style as #popup-image) */
-.pg-lightbox img {
-  width: auto;
-  height: auto;
-  max-width: 90vw;
-  max-height: 90vh;
-  border-radius: 10px;
-  box-shadow: 0 0 40px rgba(0, 255, 255, 0.8);
-  object-fit: contain;
-}
-
-/* ensure controls are above scrim */
-.pg-backToGrid, .pg-prev, .pg-next { z-index: 2; }
-
-/* Controls on top of the image */
-.pg-prev, .pg-next, .pg-backToGrid {
-  position: absolute;
-  border: 0; background: rgba(0,0,0,0.45); color: #fff; cursor: pointer;
-  width: 44px; height: 44px;
-  display: grid; place-items: center;
-  font-size: 22px;
-  border-radius: 10px;
-}
-.pg-prev { left: 16px; }
-.pg-next { right: 16px; }
-.pg-backToGrid { top: 16px; left: 16px; font-size: 20px; width: 42px; height: 42px; }
-
-.pg-prev:hover, .pg-next:hover, .pg-backToGrid:hover, .pg-closeGrid:hover {
-  background: rgba(255,255,255,0.2);
-}
-
-@media (max-width: 640px) {
-  .pg-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
-}
-
-/* Hide the grid close (×) when a photo overlay is open */
-.pg-overlay.pg-image-open .pg-closeGrid { display: none; }
-
-/* Subtle blur until thumb finishes loading */
-.pg-grid img[data-lazy],
-.pg-grid img:not([data-loaded="1"]) {
-  filter: blur(8px);
-  background: #111;
-  transition: filter .25s ease;
-}
-.pg-grid img[data-loaded="1"] {
-  filter: none;
-}
-
-/* --- End Photography Gallery --- */
-
 /* ===== Contact Info Popup ===== */
-@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@600;700&display=swap');
 
 #contact-popup {
   display: none;
@@ -476,3 +330,86 @@ canvas {
   border-width: 0 2px 2px 0;
 }
 /* ===== End Contact Info Popup ===== */
+
+/* ===== PDF Popups (Shot Breakdown + Resume) ===== */
+#breakdown-popup, #resume-popup {
+  display: none;               /* main.js switches this to flex */
+  position: fixed;
+  inset: 4vh 4vw;
+  z-index: 1200;
+  flex-direction: column;
+  background: rgba(5, 8, 18, 0.95);
+  border: 1px solid rgba(0, 255, 255, 0.3);
+  border-radius: 4px;
+  box-shadow:
+    0 0 40px rgba(0, 255, 255, 0.25),
+    0 0 80px rgba(0, 100, 255, 0.15);
+  overflow: hidden;
+}
+
+/* Resume fills the whole screen */
+#resume-popup {
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.pdf-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(0, 255, 255, 0.3);
+}
+.pdf-title {
+  flex: 1;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: #00ffff;
+  text-shadow: 0 0 12px rgba(0,255,255,0.8), 0 0 30px rgba(0,255,255,0.3);
+}
+.pdf-open-link {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px;
+  color: #e0f8ff;
+  text-decoration: none;
+  letter-spacing: 0.05em;
+  transition: color 0.2s ease, text-shadow 0.2s ease;
+}
+.pdf-open-link:hover {
+  color: #00ffff;
+  text-shadow: 0 0 10px rgba(0, 255, 255, 0.7);
+}
+
+/* Close buttons: same look as the contact popup's */
+#close-breakdown-popup, #close-resume-popup {
+  background: transparent;
+  border: 1px solid rgba(0,255,255,0.25);
+  color: rgba(0,255,255,0.7);
+  font-size: 14px;
+  width: 28px; height: 28px;
+  display: grid; place-items: center;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+#close-breakdown-popup:hover, #close-resume-popup:hover {
+  background: rgba(0,255,255,0.12);
+  color: #fff;
+  border-color: rgba(0,255,255,0.7);
+}
+
+#breakdown-viewer, #resume-viewer {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  display: block;
+  background: #111;
+}
+
+@media (max-width: 600px) {
+  #breakdown-popup { inset: 0; border: 0; border-radius: 0; }
+}
+/* ===== End PDF Popups ===== */
